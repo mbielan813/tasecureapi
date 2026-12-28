@@ -193,7 +193,7 @@ static soc_kc_unpacked_t* unpack_soc_kc(
         }
         memory_memset_unoptimizable(unpacked->mac, 0, unpacked->mac_length);
         if (!b64_decode(unpacked->mac, &unpacked->mac_length, unpacked->mac_b64, unpacked->mac_b64_length, true) ||
-                unpacked->mac_length != AES_BLOCK_SIZE) {
+                unpacked->mac_length < 12 || unpacked->mac_length > MAX_GCM_TAG_LENGTH) {
             ERROR("b64_decode failed or invalid mac_length");
             break;
         }

@@ -809,7 +809,7 @@ typedef struct {
     size_t aad_length;
     /** Authentication tag. */
     const void* tag;
-    /** Authentication tag length in bytes. Has to be equal to 16. */
+    /** Authentication tag length in bytes. Has to be between 12 and 16. */
     size_t tag_length;
 } sa_unwrap_parameters_aes_gcm;
 

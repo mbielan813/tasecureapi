@@ -257,8 +257,8 @@ namespace {
     }
 
     // The tag is a correct prefix of the valid GCM tag. OpenSSL accepts such a truncated tag, so only the tag length
-    // check rejects it.
-    TEST_F(SaKeyUnwrapAesGcmTest, failsTruncatedTag) {
+    // check rejects tags shorter than 12 bytes or longer than 16 bytes.
+    TEST_F(SaKeyUnwrapAesGcmTest, tagLengthRange) {
         std::vector<uint8_t> const clear_key = random(SYM_128_KEY_SIZE);
         std::shared_ptr<sa_key> wrapping_key;
         std::vector<uint8_t> clear_wrapping_key;
@@ -279,7 +279,8 @@ namespace {
         ASSERT_NE(unwrap_parameters_aes_gcm, nullptr);
         ASSERT_EQ(unwrap_parameters_aes_gcm->tag_length, AES_BLOCK_SIZE);
 
-        for (size_t const tag_length : std::vector<size_t>{1, 4, 12, AES_BLOCK_SIZE - 1}) {
+        for (size_t const tag_length : std::vector<size_t>{0, 1, 4, 11, 12, 13,
+                     AES_BLOCK_SIZE - 1, AES_BLOCK_SIZE + 1}) {
             SCOPED_TRACE(tag_length);
             unwrap_parameters_aes_gcm->tag_length = tag_length;
 
@@ -288,7 +289,10 @@ namespace {
             status = sa_key_unwrap(unwrapped_key.get(), &rights, SA_KEY_TYPE_SYMMETRIC, nullptr,
                     SA_CIPHER_ALGORITHM_AES_GCM, unwrap_parameters_aes_gcm, *wrapping_key, wrapped_key.data(),
                     wrapped_key.size());
-            ASSERT_EQ(status, SA_STATUS_INVALID_PARAMETER);
+            if (tag_length >= 12 && tag_length <= AES_BLOCK_SIZE)
+                ASSERT_EQ(status, SA_STATUS_OK);
+            else
+                ASSERT_EQ(status, SA_STATUS_INVALID_PARAMETER);
         }
     }
 

@@ -364,8 +364,8 @@ namespace {
         }
     }
 
-    // A random MAC of the right length fails the GCM check with SA_STATUS_INTERNAL_ERROR. Any other length must be
-    // rejected before the GCM check, so a truncated tag cannot be brute forced.
+    // A random MAC of 12 to 16 bytes fails the GCM check. Any other length must be rejected before the GCM check, so a
+    // tag shorter than 12 bytes cannot be brute forced.
     TEST_F(SaKeyImportSocTest, invalidMacLength) {
         auto iv = random(GCM_IV_LENGTH);
         auto c1 = random(AES_BLOCK_SIZE);
@@ -378,7 +378,7 @@ namespace {
         std::string const c3_b64 = b64_encode(c3.data(), c3.size(), false);
         std::string const key_type = "AES-128";
 
-        for (size_t const mac_size : std::vector<size_t>{3, 12, AES_BLOCK_SIZE - 1, AES_BLOCK_SIZE + 1, 32}) {
+        for (size_t const mac_size : std::vector<size_t>{1, 3, 11, AES_BLOCK_SIZE + 1, 32}) {
             SCOPED_TRACE(mac_size);
             std::string const container = generate_raw_container(iv_b64, c1_b64, c2_b64, c3_b64, key_type, mac_size);
 
