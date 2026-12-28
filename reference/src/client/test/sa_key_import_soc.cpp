@@ -372,11 +372,15 @@ namespace {
         auto c2 = random(AES_BLOCK_SIZE);
         auto c3 = random(AES_BLOCK_SIZE);
 
+        std::string const iv_b64 = b64_encode(iv.data(), iv.size(), false);
+        std::string const c1_b64 = b64_encode(c1.data(), c1.size(), false);
+        std::string const c2_b64 = b64_encode(c2.data(), c2.size(), false);
+        std::string const c3_b64 = b64_encode(c3.data(), c3.size(), false);
+        std::string const key_type = "AES-128";
+
         for (size_t const mac_size : std::vector<size_t>{3, 12, AES_BLOCK_SIZE - 1, AES_BLOCK_SIZE + 1, 32}) {
             SCOPED_TRACE(mac_size);
-            std::string const container = generate_raw_container(b64_encode(iv.data(), iv.size(), false),
-                    b64_encode(c1.data(), c1.size(), false), b64_encode(c2.data(), c2.size(), false),
-                    b64_encode(c3.data(), c3.size(), false), "AES-128", mac_size);
+            std::string const container = generate_raw_container(iv_b64, c1_b64, c2_b64, c3_b64, key_type, mac_size);
 
             auto key = create_uninitialized_sa_key();
             sa_status const status = sa_key_import(key.get(), SA_KEY_FORMAT_SOC, container.data(), container.size(),

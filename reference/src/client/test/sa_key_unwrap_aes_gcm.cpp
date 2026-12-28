@@ -276,6 +276,7 @@ namespace {
         sa_rights_set_allow_all(&rights);
 
         auto* unwrap_parameters_aes_gcm = static_cast<sa_unwrap_parameters_aes_gcm*>(wrapping_parameters.get());
+        ASSERT_NE(unwrap_parameters_aes_gcm, nullptr);
         ASSERT_EQ(unwrap_parameters_aes_gcm->tag_length, AES_BLOCK_SIZE);
 
         for (size_t const tag_length : std::vector<size_t>{1, 4, 12, AES_BLOCK_SIZE - 1}) {
