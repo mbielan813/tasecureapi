@@ -37,6 +37,7 @@ namespace {
             GTEST_SKIP() << "key type, key size, or curve not supported";
 
         ASSERT_EQ(status, SA_STATUS_OK);
+        ASSERT_NE(wrapping_key, nullptr);
 
         sa_rights rights;
         sa_rights_set_allow_all(&rights);
@@ -60,6 +61,7 @@ namespace {
             GTEST_SKIP() << "key type, key size, or curve not supported";
 
         ASSERT_EQ(status, SA_STATUS_OK);
+        ASSERT_NE(wrapping_key, nullptr);
 
         auto unwrapped_key = create_uninitialized_sa_key();
         ASSERT_NE(unwrapped_key, nullptr);
@@ -82,6 +84,7 @@ namespace {
             GTEST_SKIP() << "key type, key size, or curve not supported";
 
         ASSERT_EQ(status, SA_STATUS_OK);
+        ASSERT_NE(wrapping_key, nullptr);
 
         sa_rights rights;
         sa_rights_set_allow_all(&rights);
@@ -107,6 +110,7 @@ namespace {
             GTEST_SKIP() << "key type, key size, or curve not supported";
 
         ASSERT_EQ(status, SA_STATUS_OK);
+        ASSERT_NE(wrapping_key, nullptr);
 
         wrapped_key = random(AES_BLOCK_SIZE + 1);
 
@@ -134,6 +138,7 @@ namespace {
             GTEST_SKIP() << "key type, key size, or curve not supported";
 
         ASSERT_EQ(status, SA_STATUS_OK);
+        ASSERT_NE(wrapping_key, nullptr);
 
         sa_rights rights;
         sa_rights_set_allow_all(&rights);
@@ -360,6 +365,7 @@ namespace {
                 GTEST_SKIP() << "key type, key size, or curve not supported";
 
             ASSERT_EQ(status, SA_STATUS_OK);
+            ASSERT_NE(wrapping_key, nullptr);
 
             sa_rights rights;
             sa_rights_set_allow_all(&rights);
@@ -391,7 +397,7 @@ namespace {
         sa_rights_set_allow_all(&rights);
 
         std::vector<sa_status> statuses;
-        for (const auto& clear_key : {clear_key_bad_size, clear_key_bad_pad}) {
+        for (const auto& clear_key : {std::move(clear_key_bad_size), std::move(clear_key_bad_pad)}) {
             std::vector<uint8_t> wrapped_key;
             std::shared_ptr<sa_key> wrapping_key;
             std::vector<uint8_t> clear_wrapping_key;
@@ -404,6 +410,7 @@ namespace {
                 GTEST_SKIP() << "key type, key size, or curve not supported";
 
             ASSERT_EQ(status, SA_STATUS_OK);
+            ASSERT_NE(wrapping_key, nullptr);
 
             auto unwrapped_key = create_uninitialized_sa_key();
             ASSERT_NE(unwrapped_key, nullptr);
@@ -434,6 +441,7 @@ namespace {
             GTEST_SKIP() << "key type, key size, or curve not supported";
 
         ASSERT_EQ(status, SA_STATUS_OK);
+        ASSERT_NE(wrapping_key, nullptr);
 
         sa_rights rights;
         sa_rights_set_allow_all(&rights);
@@ -462,6 +470,7 @@ namespace {
             GTEST_SKIP() << "key type, key size, or curve not supported";
 
         ASSERT_EQ(status, SA_STATUS_OK);
+        ASSERT_NE(wrapping_key, nullptr);
 
         sa_rights rights;
         sa_rights_set_allow_all(&rights);
@@ -491,6 +500,7 @@ namespace {
             GTEST_SKIP() << "key type, key size, or curve not supported";
 
         ASSERT_EQ(status, SA_STATUS_OK);
+        ASSERT_NE(wrapping_key, nullptr);
 
         sa_rights rights;
         sa_rights_set_allow_all(&rights);
@@ -522,6 +532,7 @@ namespace {
             GTEST_SKIP() << "key type, key size, or curve not supported";
 
         ASSERT_EQ(status, SA_STATUS_OK);
+        ASSERT_NE(wrapping_key, nullptr);
 
         sa_rights rights;
         sa_rights_set_allow_all(&rights);
