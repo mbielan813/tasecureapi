@@ -77,6 +77,38 @@ static sa_status unwrap_padded_import_status(sa_status status) {
     return status;
 }
 
+// Parses the key data and gets the key size and type parameters. EC and RSA keys are decoded as PKCS8. Nothing is
+// stored.
+static sa_status parse_key(
+        sa_type_parameters* type_parameters,
+        size_t* key_size,
+        sa_key_type key_type,
+        void* algorithm_parameters,
+        const void* in,
+        size_t in_length) {
+
+    memory_memset_unoptimizable(type_parameters, 0, sizeof(sa_type_parameters));
+    *key_size = in_length;
+    if (key_type == SA_KEY_TYPE_EC) {
+        sa_unwrap_type_parameters_ec* ec_parameters = (sa_unwrap_type_parameters_ec*) algorithm_parameters;
+        *key_size = ec_validate_private(ec_parameters->curve, in, in_length);
+        if (*key_size == 0) {
+            ERROR("ec_validate_private failed");
+            return SA_STATUS_INVALID_KEY_FORMAT;
+        }
+
+        type_parameters->curve = ec_parameters->curve;
+    } else if (key_type == SA_KEY_TYPE_RSA) {
+        *key_size = rsa_validate_private(in, in_length);
+        if (*key_size == 0) {
+            ERROR("rsa_validate_private failed");
+            return SA_STATUS_INVALID_KEY_FORMAT;
+        }
+    }
+
+    return SA_STATUS_OK;
+}
+
 static sa_status import_key(
         stored_key_t** stored_key_unwrapped,
         const sa_rights* rights,
@@ -114,26 +146,10 @@ static sa_status import_key(
     sa_status status = SA_STATUS_INTERNAL_ERROR;
     do {
         sa_type_parameters type_parameters;
-        memory_memset_unoptimizable(&type_parameters, 0, sizeof(sa_type_parameters));
-        size_t key_size = in_length;
-        if (key_type == SA_KEY_TYPE_EC) {
-            sa_unwrap_type_parameters_ec* ec_parameters = (sa_unwrap_type_parameters_ec*) algorithm_parameters;
-            key_size = ec_validate_private(ec_parameters->curve, in, in_length);
-            if (key_size == 0) {
-                ERROR("ec_validate_private failed");
-                status = SA_STATUS_INVALID_KEY_FORMAT;
-                break;
-            }
-
-            type_parameters.curve = ec_parameters->curve;
-        } else if (key_type == SA_KEY_TYPE_RSA) { // key_type == SA_KEY_TYPE_RSA
-            key_size = rsa_validate_private(in, in_length);
-            if (key_size == 0) {
-                ERROR("rsa_validate_private failed");
-                status = SA_STATUS_INVALID_KEY_FORMAT;
-                break;
-            }
-        }
+        size_t key_size = 0;
+        status = parse_key(&type_parameters, &key_size, key_type, algorithm_parameters, in, in_length);
+        if (status != SA_STATUS_OK)
+            break;
 
         status = stored_key_create(stored_key_unwrapped, rights, wrapping_key_rights, key_type, &type_parameters,
                 key_size, in, in_length);
@@ -146,9 +162,9 @@ static sa_status import_key(
     return status;
 }
 
-// Imports the unwrapped key. A bad pad imports 0 bytes, whatever the decrypted pad bytes are. import_key rejects 0 bytes
-// before it allocates memory. This is the same work as for a good pad with an invalid key size, so the work of the
-// failure paths does not depend on the decrypted pad.
+// Imports the unwrapped key. The key data is always parsed, also if the pad is bad. A bad pad parses all of the
+// decrypted data. A good pad parses the data without the pad. The pad result is combined with the parse result before
+// the key is stored, so the work of the failure paths does not depend on the decrypted pad.
 static sa_status import_padded_key(
         stored_key_t** stored_key_unwrapped,
         const sa_rights* rights,
@@ -160,20 +176,28 @@ static sa_status import_padded_key(
         bool pad_ok,
         uint8_t pad_value) {
 
-    // Constant time equivalent of pad_ok ? in_length - pad_value : 0. The subtraction can wrap if the pad is bad,
-    // and the mask then removes the result.
-    const size_t length = (in_length - pad_value) & (0 - (size_t) pad_ok);
-    sa_status status = import_key(stored_key_unwrapped, rights, wrapping_key_rights, key_type, algorithm_parameters,
-            in, length);
+    // Constant time equivalent of pad_ok ? in_length - pad_value : in_length. The subtraction can wrap if the pad is
+    // bad, and the mask then removes the result.
+    const size_t pad_mask = 0 - (size_t) pad_ok;
+    const size_t length = ((in_length - pad_value) & pad_mask) | (in_length & ~pad_mask);
+
+    sa_type_parameters type_parameters;
+    size_t key_size = 0;
+    sa_status status = parse_key(&type_parameters, &key_size, key_type, algorithm_parameters, in, length);
+    if (status != SA_STATUS_OK)
+        ERROR("parse_key failed");
+
     if (!pad_ok) {
         ERROR("pad_check_pkcs7 failed");
-        stored_key_free(*stored_key_unwrapped);
-        *stored_key_unwrapped = NULL;
-        return SA_STATUS_VERIFICATION_FAILED;
+        status = SA_STATUS_VERIFICATION_FAILED;
     }
 
-    if (status != SA_STATUS_OK)
-        ERROR("import_key failed");
+    if (status == SA_STATUS_OK) {
+        status = stored_key_create(stored_key_unwrapped, rights, wrapping_key_rights, key_type, &type_parameters,
+                key_size, in, length);
+        if (status != SA_STATUS_OK)
+            ERROR("stored_key_create failed");
+    }
 
     return unwrap_padded_import_status(status);
 }
