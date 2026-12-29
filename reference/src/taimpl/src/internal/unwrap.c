@@ -216,6 +216,7 @@ sa_status unwrap_aes_ecb(
         ERROR("NULL stored_key_unwrapped");
         return SA_STATUS_NULL_PARAMETER;
     }
+    *stored_key_unwrapped = NULL;
 
     if (in == NULL) {
         ERROR("NULL in");
@@ -309,6 +310,7 @@ sa_status unwrap_aes_cbc(
         ERROR("NULL stored_key_unwrapped");
         return SA_STATUS_NULL_PARAMETER;
     }
+    *stored_key_unwrapped = NULL;
 
     if (in == NULL) {
         ERROR("NULL in");
