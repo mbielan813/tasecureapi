@@ -344,7 +344,11 @@ namespace {
 
     TEST_P(SaKeyUnwrapAesEcbTest, failsMalformedEcAndRsaPayloadSameStatus) {
         auto cipher_algorithm = GetParam();
-        // Valid pad (8 x 0x08), but the 8 byte payload is not a PKCS8 EC or RSA private key.
+        // Valid pad (8 x 0x08), but the 8 byte payload is not a PKCS8 EC or RSA private key. Only the PKCS7 algorithms
+        // return the same status as for a pad failure.
+        const sa_status expected_status = cipher_algorithm == SA_CIPHER_ALGORITHM_AES_ECB_PKCS7
+                ? SA_STATUS_VERIFICATION_FAILED
+                : SA_STATUS_INVALID_KEY_FORMAT;
         std::vector<uint8_t> clear_key = random(8);
         clear_key.insert(clear_key.end(), 8, 8);
         std::vector<uint8_t> wrapped_key;
@@ -368,13 +372,13 @@ namespace {
         ASSERT_NE(unwrapped_key, nullptr);
         status = sa_key_unwrap(unwrapped_key.get(), &rights, SA_KEY_TYPE_EC, &ec_parameters, cipher_algorithm,
                 nullptr, *wrapping_key, wrapped_key.data(), wrapped_key.size());
-        ASSERT_EQ(status, SA_STATUS_VERIFICATION_FAILED);
+        ASSERT_EQ(status, expected_status);
 
         unwrapped_key = create_uninitialized_sa_key();
         ASSERT_NE(unwrapped_key, nullptr);
         status = sa_key_unwrap(unwrapped_key.get(), &rights, SA_KEY_TYPE_RSA, nullptr, cipher_algorithm,
                 nullptr, *wrapping_key, wrapped_key.data(), wrapped_key.size());
-        ASSERT_EQ(status, SA_STATUS_VERIFICATION_FAILED);
+        ASSERT_EQ(status, expected_status);
     }
 
     TEST_P(SaKeyUnwrapAesEcbTest, failsZeroInLength) {

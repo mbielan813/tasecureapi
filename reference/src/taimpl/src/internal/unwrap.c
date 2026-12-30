@@ -164,7 +164,9 @@ static sa_status import_key(
 
 // Imports the unwrapped key. The key data is always parsed, also if the pad is bad. A bad pad parses all of the
 // decrypted data. A good pad parses the data without the pad. The pad result is combined with the parse result before
-// the key is stored, so the work of the failure paths does not depend on the decrypted pad.
+// the key is stored, so the work of the failure paths does not depend on the decrypted pad. Only the PKCS7 algorithms
+// use the same status for all failures that depend on the decrypted data. The other algorithms return the status of the
+// failed step.
 static sa_status import_padded_key(
         stored_key_t** stored_key_unwrapped,
         const sa_rights* rights,
@@ -173,6 +175,7 @@ static sa_status import_padded_key(
         void* algorithm_parameters,
         const void* in,
         size_t in_length,
+        bool padded,
         bool pad_ok,
         uint8_t pad_value) {
 
@@ -199,7 +202,7 @@ static sa_status import_padded_key(
             ERROR("stored_key_create failed");
     }
 
-    return unwrap_padded_import_status(status);
+    return padded ? unwrap_padded_import_status(status) : status;
 }
 
 sa_status unwrap_aes_ecb(
@@ -268,7 +271,8 @@ sa_status unwrap_aes_ecb(
 
         uint8_t pad_value = 0;
         bool pad_ok = true;
-        if (cipher_algorithm == SA_CIPHER_ALGORITHM_AES_ECB_PKCS7) {
+        const bool padded = cipher_algorithm == SA_CIPHER_ALGORITHM_AES_ECB_PKCS7;
+        if (padded) {
             pad_ok = pad_check_pkcs7(&pad_value, unwrapped_key + in_length - AES_BLOCK_SIZE);
         }
 
@@ -280,7 +284,7 @@ sa_status unwrap_aes_ecb(
         }
 
         status = import_padded_key(stored_key_unwrapped, rights, &header->rights, key_type, type_parameters,
-                unwrapped_key, in_length, pad_ok, pad_value);
+                unwrapped_key, in_length, padded, pad_ok, pad_value);
         if (status != SA_STATUS_OK) {
             ERROR("import_padded_key failed");
             break;
@@ -367,7 +371,8 @@ sa_status unwrap_aes_cbc(
 
         uint8_t pad_value = 0;
         bool pad_ok = true;
-        if (cipher_algorithm == SA_CIPHER_ALGORITHM_AES_CBC_PKCS7) {
+        const bool padded = cipher_algorithm == SA_CIPHER_ALGORITHM_AES_CBC_PKCS7;
+        if (padded) {
             pad_ok = pad_check_pkcs7(&pad_value, unwrapped_key + in_length - AES_BLOCK_SIZE);
         }
 
@@ -379,7 +384,7 @@ sa_status unwrap_aes_cbc(
         }
 
         status = import_padded_key(stored_key_unwrapped, rights, &header->rights, key_type, type_parameters,
-                unwrapped_key, in_length, pad_ok, pad_value);
+                unwrapped_key, in_length, padded, pad_ok, pad_value);
         if (status != SA_STATUS_OK) {
             ERROR("import_padded_key failed");
             break;
